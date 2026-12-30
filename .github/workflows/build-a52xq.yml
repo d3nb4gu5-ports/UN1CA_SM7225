@@ -95,16 +95,59 @@ jobs:
           if [ -f external/make.sh ]; then
             sed -i 's/^APKTOOL=true/APKTOOL=false/g' external/make.sh
           fi
+      - name: Restore cache tools & dependencies
+        id: cache_tools
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ env.TOOLS_DIR }}
+          key: tools-sm7225-${{ hashFiles('scripts/build_dependencies.sh', 'external/make.sh') }}
+
+      - name: Restore cache firmware Odin
+        id: cache_odin
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ env.ODIN_DIR }}
+          key: fw-odin-${{ hashFiles('unica/configs/qssi.sh', 'target/a52xq/config.sh') }}
+
+      - name: Build dependencies jika cache kosong
+        if: steps.cache_tools.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -e
           if [ -f scripts/build_dependencies.sh ]; then
             ./scripts/build_dependencies.sh
           fi
+
+      - name: Simpan cache tools
+        if: always() && steps.cache_tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ env.TOOLS_DIR }}
+          key: ${{ steps.cache_tools.outputs.cache-primary-key }}
+
+      - name: Unduh firmware donor & target
+        shell: bash
+        run: |
+          set -e
+          source ./buildenv.sh a52xq
+          ./scripts/download_fw.sh
+
+      - name: Simpan cache firmware Odin
+        if: always() && steps.cache_odin.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ env.ODIN_DIR }}
+          key: ${{ steps.cache_odin.outputs.cache-primary-key }}
 
       - name: Build ROM a52xq
         shell: bash
         run: |
           set -e
           source ./buildenv.sh a52xq
-          ./scripts/download_fw.sh
           ./scripts/extract_fw.sh
 
           mkdir -p /tmp/daydream
