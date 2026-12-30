@@ -163,10 +163,42 @@ jobs:
 
       - name: Build ROM a52xq
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           source ./buildenv.sh a52xq
-          ./scripts/extract_fw.sh
+          EXT_TAG="fw-extracted-v1"
+          API_SUB="api"
+          API_DOM="github.com"
+          EXT_API="https://${API_SUB}.${API_DOM}/repos/${{ github.repository }}/releases/tags/${EXT_TAG}"
+          mkdir -p "$FW_DIR" /tmp/ext_cache
+
+          if curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" "$EXT_API" -o /tmp/ext_cache/rel.json; then
+            echo "Cache ekstrak ${EXT_TAG} ditemukan, menarik pecahan..."
+            python3 -c "import json; d=json.load(open('/tmp/ext_cache/rel.json')); [print(a['browser_download_url'], a['name']) for a in sorted(d.get('assets',[]), key=lambda x: x['name']) if a['name'].startswith('extracted_fw.tar.')]" > /tmp/ext_cache/list.txt
+            if [ -s /tmp/ext_cache/list.txt ]; then
+              while read -r url name; do
+                curl -fL --retry 3 -H "Authorization: Bearer ${GH_TOKEN}" -o "/tmp/ext_cache/${name}" "$url"
+              done < /tmp/ext_cache/list.txt
+              cat /tmp/ext_cache/extracted_fw.tar.* | tar -xf - -C "$FW_DIR"
+              rm -rf /tmp/ext_cache
+              echo "OK: Hasil ekstrak dipulihkan dari ${EXT_TAG}."
+            fi
+          fi
+
+          if [ -z "$(ls -A "$FW_DIR" 2>/dev/null)" ]; then
+            rm -rf /tmp/ext_cache
+            ./scripts/extract_fw.sh
+            mkdir -p /tmp/ext_cache/parts
+            tar -cf - -C "$FW_DIR" . | split -b 1800M -d -a 2 - /tmp/ext_cache/parts/extracted_fw.tar.
+            gh release delete "$EXT_TAG" --yes --cleanup-tag 2>/dev/null || true
+            gh release create "$EXT_TAG" /tmp/ext_cache/parts/extracted_fw.tar.* \
+              --title "Cache Ekstrak Firmware (SM-S918B + SM-A526B)" \
+              --notes "Cache otomatis hasil extract_fw.sh. Hapus tag ini jika ganti firmware."
+            rm -rf /tmp/ext_cache
+          fi
+
           echo "=== Cek file kebijakan SSRM & DVFS ==="
           find "$FW_DIR" -type f \( -name "siop_*" -o -name "dvfs_policy_*" \) 2>/dev/null || true
 
