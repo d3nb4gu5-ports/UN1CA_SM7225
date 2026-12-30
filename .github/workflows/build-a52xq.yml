@@ -214,59 +214,14 @@ jobs:
 
           echo "=== Cek file kebijakan SSRM & DVFS ==="
           find "$FW_DIR" -type f \( -name "siop_*" -o -name "dvfs_policy_*" \) 2>/dev/null || true
-          
-      - name: Suntik kernel Daydream (Permissive)
+
+      - name: Jalankan make_rom.sh (a52xq)
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           source ./buildenv.sh a52xq
-
-          mkdir -p /tmp/daydream
-          API_SUB="api"
-          API_DOM="github.com"
-          AK3_URL=$(curl -fsSL \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer ${GH_TOKEN}" \
-            "https://${API_SUB}.${API_DOM}/repos/D3nb4gu5/Daydream_kernel_a52xq/releases" \
-            | python3 -c "import sys,re,json; rels=json.load(sys.stdin); assets=[a for r in rels for a in r.get('assets',[]) if a['name'].endswith('.zip') and 'Permissive' in a['name']]; key=lambda a: int(re.search(r'build-(\d+)', a['name']).group(1)) if re.search(r'build-(\d+)', a['name']) else 0; print(max(assets, key=key)['browser_download_url'] if assets else '')")
-
-          echo "URL AnyKernel3: $AK3_URL"
-          test -n "$AK3_URL"
-          curl -fL --retry 3 -o /tmp/daydream/ak3.zip "$AK3_URL"
-          unzip -q -o /tmp/daydream/ak3.zip -d /tmp/daydream/unpacked
-
-          K_IMG=$(find /tmp/daydream/unpacked -maxdepth 2 -type f \( -name "Image*" -o -name "zImage*" \) | head -n 1)
-          echo "Kernel ditemukan: $K_IMG"
-          test -n "$K_IMG"
-          DL_HOST="github.com"
-          curl -fL --retry 3 -o /tmp/daydream/magisk.apk \
-            "https://${DL_HOST}/topjohnwu/Magisk/releases/download/v28.1/Magisk-v28.1.apk"
-
-          unzip -q -j /tmp/daydream/magisk.apk "lib/x86_64/libmagiskboot.so" -d /tmp/daydream
-          mv /tmp/daydream/libmagiskboot.so /tmp/daydream/magiskboot
-          chmod +x /tmp/daydream/magiskboot
-
-          for bimg in $(find "$FW_DIR" "$WORK_DIR" -type f -name "boot.img" 2>/dev/null); do
-            echo "Menyuntik Daydream ke: $bimg"
-            mkdir -p /tmp/daydream/work
-            cp "$bimg" /tmp/daydream/work/boot.img
-            (
-              cd /tmp/daydream/work
-              /tmp/daydream/magiskboot unpack boot.img
-              cp "$K_IMG" kernel
-              /tmp/daydream/magiskboot repack boot.img new-boot.img
-            )
-            mv /tmp/daydream/work/new-boot.img "$bimg"
-            rm -rf /tmp/daydream/work
-          done
-
-      - name: Jalankan make_rom.sh (a52xq)
-        shell: bash
-        run: |
-          set -e
-          source ./buildenv.sh a52xq         
           ./scripts/make_rom.sh
           ls -lh "$OUT_DIR" out/ 2>/dev/null || true
           
