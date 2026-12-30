@@ -1,0 +1,23 @@
+name: Sync sm7225 Branch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tarik branch sm7225 dari matei9/UN1CA_SM7125
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_HOST: github.com
+        run: |
+          git init temp-repo
+          cd temp-repo
+          git remote add upstream "https://${GH_HOST}/matei9/UN1CA_SM7125.git"
+          git fetch --depth=1 upstream sm7225
+          git remote add origin "https://x-access-token:${GH_TOKEN}@${GH_HOST}/${{ github.repository }}.git"
+          git push origin FETCH_HEAD:refs/heads/sm7225 --force
