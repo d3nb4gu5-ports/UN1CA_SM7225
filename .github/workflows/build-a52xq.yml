@@ -103,14 +103,6 @@ jobs:
             ${{ env.TOOLS_DIR }}
           key: tools-sm7225-${{ hashFiles('scripts/build_dependencies.sh', 'external/make.sh') }}
 
-      - name: Restore cache firmware Odin
-        id: cache_odin
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            ${{ env.ODIN_DIR }}
-          key: fw-odin-s918b-a52xq-v1
-
 
       - name: Build dependencies jika cache kosong
         if: steps.cache_tools.outputs.cache-hit != 'true'
@@ -129,20 +121,45 @@ jobs:
             ${{ env.TOOLS_DIR }}
           key: ${{ steps.cache_tools.outputs.cache-primary-key }}
 
-      - name: Unduh firmware donor & target
+      - name: Siapkan firmware donor & target (cache Release fw-cache-v1)
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           source ./buildenv.sh a52xq
+          mkdir -p "$ODIN_DIR" /tmp/fw_cache
+          TAG="fw-cache-v1"
+          API_SUB="api"
+          API_DOM="github.com"
+          REL_API="https://${API_SUB}.${API_DOM}/repos/${{ github.repository }}/releases/tags/${TAG}"
+
+          if curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" "$REL_API" -o /tmp/fw_cache/rel.json; then
+            echo "Cache Release ${TAG} ditemukan, menarik pecahan firmware..."
+            python3 -c "import json; d=json.load(open('/tmp/fw_cache/rel.json')); [print(a['browser_download_url'], a['name']) for a in sorted(d.get('assets',[]), key=lambda x: x['name']) if a['name'].startswith('odin_fw.tar.')]" > /tmp/fw_cache/list.txt
+            if [ -s /tmp/fw_cache/list.txt ]; then
+              while read -r url name; do
+                curl -fL --retry 3 -H "Authorization: Bearer ${GH_TOKEN}" -o "/tmp/fw_cache/${name}" "$url"
+              done < /tmp/fw_cache/list.txt
+              cat /tmp/fw_cache/odin_fw.tar.* | tar -xf - -C "$ODIN_DIR"
+              rm -rf /tmp/fw_cache
+              echo "OK: Firmware SM-S918B & SM-A526B dipulihkan dari Release."
+              exit 0
+            fi
+          fi
+
+          echo "Cache Release belum ada, mengunduh dari server Samsung..."
           ./scripts/download_fw.sh
 
-      - name: Simpan cache firmware Odin
-        if: always() && steps.cache_odin.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            ${{ env.ODIN_DIR }}
-          key: ${{ steps.cache_odin.outputs.cache-primary-key }}
+          echo "Membungkus dan mengunggah pecahan firmware ke Release ${TAG}..."
+          mkdir -p /tmp/fw_cache/parts
+          tar -cf - -C "$ODIN_DIR" . | split -b 1800M -d -a 2 - /tmp/fw_cache/parts/odin_fw.tar.
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" /tmp/fw_cache/parts/odin_fw.tar.* \
+            --title "Cache Firmware Odin (SM-S918B + SM-A526B)" \
+            --notes "Cache otomatis untuk Build a52xq ROM. Hapus tag ini jika ganti versi firmware."
+          rm -rf /tmp/fw_cache
+
 
       - name: Build ROM a52xq
         shell: bash
