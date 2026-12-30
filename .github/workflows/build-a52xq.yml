@@ -201,6 +201,12 @@ jobs:
 
           echo "=== Cek file kebijakan SSRM & DVFS ==="
           find "$FW_DIR" -type f \( -name "siop_*" -o -name "dvfs_policy_*" \) 2>/dev/null || true
+          
+      - name: Suntik kernel Daydream (Permissive)
+        shell: bash
+        run: |
+          set -e
+          source ./buildenv.sh a52xq
 
           mkdir -p /tmp/daydream
           API_SUB="api"
@@ -238,9 +244,13 @@ jobs:
             rm -rf /tmp/daydream/work
           done
 
+      - name: Jalankan make_rom.sh (a52xq)
+        shell: bash
+        run: |
+          set -e
+          source ./buildenv.sh a52xq         
           ./scripts/make_rom.sh
           ls -lh "$OUT_DIR" out/ 2>/dev/null || true
-
           
       - name: Pecah file ZIP jadi bagian 1800M
         shell: bash
