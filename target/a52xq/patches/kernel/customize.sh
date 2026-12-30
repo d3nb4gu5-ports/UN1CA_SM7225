@@ -6,7 +6,7 @@ LOG "- Extracting boot.img"
 EVAL "mkdir -p \"$TMP_DIR\""
 EVAL "cp -a \"$WORK_DIR/kernel/boot.img\" \"$TMP_DIR/boot.img\""
 
-MKBOOTIMG_ARGS="$(unpack_bootimg --boot_img "$TMP_DIR/boot.img" --out "$TMP_DIR/out")"
+MKBOOTIMG_ARGS="$(unpack_bootimg --boot_img "$TMP_DIR/boot.img" --out "$TMP_DIR/out" --format=mkbootimg)"
 
 [ ! -f "$TMP_DIR/out/kernel" ] && ABORT "Failed to extract boot.img\n\n$MKBOOTIMG_ARGS"
 
@@ -15,7 +15,7 @@ API_SUB="api"
 API_DOM="github.com"
 KERNEL_ZIP="$(curl -fsSL -H "Accept: application/vnd.github+json" ${GH_TOKEN:+-H "Authorization: Bearer ${GH_TOKEN}"} \
     "https://${API_SUB}.${API_DOM}/repos/D3nb4gu5/Daydream_kernel_a52xq/releases" \
-    | python3 -c "import sys,re,json; rels=json.load(sys.stdin); assets=[a for r in rels for a in r.get('assets',[]) if a['name'].endswith('.zip') and 'Permissive' in a['name']]; key=lambda a: int(re.search(r'build-(\d+)', a['name']).group(1)) if re.search(r'build-(\d+)', a['name']) else 0; print(max(assets, key=key)['browser_download_url'] if assets else '')")"
+    | python3 -c "import sys,re,json; rels=json.load(sys.stdin); assets=[a for r in rels for a in r.get('assets',[]) if a['name'].endswith('.zip') and 'Permissive' in a['name']]; key=lambda a: int(re.search(r'build-?(\d+)', a['name']).group(1)) if re.search(r'build-?(\d+)', a['name']) else 0; print(max(assets, key=key)['browser_download_url'] if assets else '')")"
 
 [ -z "$KERNEL_ZIP" ] && ABORT "Failed to resolve Daydream Permissive kernel URL"
 
