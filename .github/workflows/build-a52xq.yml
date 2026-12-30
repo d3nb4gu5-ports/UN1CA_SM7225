@@ -204,6 +204,8 @@ jobs:
           
       - name: Suntik kernel Daydream (Permissive)
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           source ./buildenv.sh a52xq
@@ -211,7 +213,10 @@ jobs:
           mkdir -p /tmp/daydream
           API_SUB="api"
           API_DOM="github.com"
-          AK3_URL=$(curl -fsSL "https://${API_SUB}.${API_DOM}/repos/D3nb4gu5/Daydream_kernel_a52xq/releases" \
+          AK3_URL=$(curl -fsSL \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://${API_SUB}.${API_DOM}/repos/D3nb4gu5/Daydream_kernel_a52xq/releases" \
             | python3 -c "import sys,re,json; rels=json.load(sys.stdin); assets=[a for r in rels for a in r.get('assets',[]) if a['name'].endswith('.zip') and 'Permissive' in a['name']]; key=lambda a: int(re.search(r'build-(\d+)', a['name']).group(1)) if re.search(r'build-(\d+)', a['name']) else 0; print(max(assets, key=key)['browser_download_url'] if assets else '')")
 
           echo "URL AnyKernel3: $AK3_URL"
