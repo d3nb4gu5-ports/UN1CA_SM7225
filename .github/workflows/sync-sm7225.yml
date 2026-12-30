@@ -10,14 +10,19 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - name: Tarik branch sm7225 dari matei9/UN1CA_SM7125
+      - name: Tarik branch sm7225 tanpa folder workflows
         env:
           GH_TOKEN: ${{ github.token }}
           GH_HOST: github.com
         run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@https://github.com"
           git init temp-repo
           cd temp-repo
           git remote add upstream "https://${GH_HOST}/matei9/UN1CA_SM7125.git"
           git fetch --depth=1 upstream sm7225
+          git checkout -b sm7225 FETCH_HEAD
+          git rm -rf .github/workflows || true
+          git commit --allow-empty -m "Import sm7225 without upstream workflows"
           git remote add origin "https://x-access-token:${GH_TOKEN}@${GH_HOST}/${{ github.repository }}.git"
-          git push origin FETCH_HEAD:refs/heads/sm7225 --force
+          git push origin sm7225:refs/heads/sm7225 --force
