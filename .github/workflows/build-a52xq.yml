@@ -109,7 +109,8 @@ jobs:
         with:
           path: |
             ${{ env.ODIN_DIR }}
-          key: fw-odin-${{ hashFiles('unica/configs/qssi.sh', 'target/a52xq/config.sh') }}
+          key: fw-odin-s918b-a52xq-v1
+
 
       - name: Build dependencies jika cache kosong
         if: steps.cache_tools.outputs.cache-hit != 'true'
