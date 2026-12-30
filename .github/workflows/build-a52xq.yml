@@ -1,0 +1,36 @@
+name: Build UN1CA a52xq
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bersihkan ruang disk runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Checkout branch sm7225
+        uses: actions/checkout@v4
+        with:
+          ref: sm7225
+          submodules: recursive
+
+      - name: Siapkan environment dan jalankan build a52xq
+        run: |
+          chmod +x buildenv.sh scripts/*.sh || true
+          source ./buildenv.sh a52xq
+          ls -la out/ || true
+
+      - name: Upload hasil build ke Release
+        uses: softprops/action-gh-release@v2
+        if: success()
+        with:
+          tag_name: a52xq-sm7225-${{ github.run_number }}
+          name: UN1CA sm7225 a52xq #${{ github.run_number }}
+          files: out/*.zip
