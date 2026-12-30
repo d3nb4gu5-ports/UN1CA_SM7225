@@ -108,11 +108,20 @@ jobs:
           jvm_opts=()
           app_args=()
           for arg in "$@"; do
-            if [[ "$arg" == -J* ]]; then
-              jvm_opts+=("-${arg#-J}")
-            else
-              app_args+=("$arg")
-            fi
+            case "$arg" in
+              -J-*)
+                jvm_opts+=("${arg#-J}")
+                ;;
+              -J*)
+                jvm_opts+=("-${arg#-J}")
+                ;;
+              Xmx*|Xms*)
+                jvm_opts+=("-$arg")
+                ;;
+              *)
+                app_args+=("$arg")
+                ;;
+            esac
           done
           exec java "${jvm_opts[@]}" -jar "$(dirname "$0")/apktool.jar" "${app_args[@]}"
           EOF
@@ -120,7 +129,7 @@ jobs:
           if [ -f external/make.sh ]; then
             sed -i 's/^APKTOOL=true/APKTOOL=false/g' external/make.sh
           fi
-
+          
       - name: Build dependencies jika cache kosong
         if: steps.cache_tools.outputs.cache-hit != 'true'
         shell: bash
