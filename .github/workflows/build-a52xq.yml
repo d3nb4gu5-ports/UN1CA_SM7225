@@ -240,33 +240,10 @@ jobs:
 
           echo "=== Cek file kebijakan SSRM & DVFS ==="
           find "$FW_DIR" -type f \( -name "siop_*" -o -name "dvfs_policy_*" \) 2>/dev/null || true
-
-
-      - name: Jalankan make_rom.sh (a52xq)
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -e
-          source ./buildenv.sh a52xq
-          mkdir -p "$TOOLS_DIR/bin"
-          cat <<'EOF' > "$TOOLS_DIR/bin/apktool"
-          #!/bin/bash
-          jvm_opts=()
-          app_args=()
-          for arg in "$@"; do
-            if [[ "$arg" == -J* ]]; then
-              jvm_opts+=(-"${arg#-J}")
-            else
-              app_args+=("$arg")
-            fi
-          done
-          exec java "${jvm_opts[@]}" -jar "$(dirname "$0")/apktool.jar" "${app_args[@]}"
-          EOF
-          chmod +x "$TOOLS_DIR/bin/apktool"
           export PATH="$TOOLS_DIR/bin:$PATH"
           ./scripts/make_rom.sh
           ls -lh "$OUT_DIR" out/ 2>/dev/null || true
+
           
       - name: Pecah file ZIP jadi bagian 1800M
         shell: bash
