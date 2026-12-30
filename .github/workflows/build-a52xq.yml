@@ -1,4 +1,4 @@
-name: Build UN1CA a52xq
+name: Build a52xq ROM
 
 on:
   workflow_dispatch:
@@ -7,12 +7,13 @@ permissions:
   contents: write
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  rom:
+    runs-on: ubuntu-24.04
     steps:
       - name: Bersihkan ruang disk runner
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker system prune -af || true
           df -h
 
       - name: Checkout branch sm7225
@@ -21,13 +22,32 @@ jobs:
           ref: sm7225
           submodules: recursive
 
-      - name: Siapkan environment dan jalankan build a52xq
+      - name: Pasang JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Pasang dependensi build
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            attr ccache clang lld ffmpeg webp \
+            libbrotli-dev libzstd-dev protobuf-compiler \
+            python3-pip python3-venv zip unzip p7zip-full \
+            "linux-modules-extra-$(uname -r)"
+          sudo modprobe erofs || true
+          sudo modprobe f2fs || true
+
+      - name: Siapkan environment dan build ROM a52xq
+        shell: bash
         run: |
           chmod +x buildenv.sh scripts/*.sh || true
           source ./buildenv.sh a52xq
-          ls -la out/ || true
+          unica make_rom
+          ls -lh out/
 
-      - name: Upload hasil build ke Release
+      - name: Upload hasil ZIP ke GitHub Release
         uses: softprops/action-gh-release@v2
         if: success()
         with:
