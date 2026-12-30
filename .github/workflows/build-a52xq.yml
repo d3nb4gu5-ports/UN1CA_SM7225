@@ -10,10 +10,17 @@ jobs:
   rom:
     runs-on: ubuntu-24.04
     steps:
-      - name: Bersihkan ruang disk runner
+      - name: Bersihkan ruang disk dan siapkan swap 16 GB
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          sudo docker system prune -af || true
+          sudo docker image prune --all --force || true
+          sudo docker builder prune -af || true
+          sudo swapoff -a || true
+          sudo fallocate -l 16G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          free -h
           df -h
 
       - name: Checkout branch sm7225
@@ -25,43 +32,76 @@ jobs:
       - name: Cek entri erofs di fstab a52xq
         shell: bash
         run: |
-          echo "=== Daftar file fstab di target/a52xq dan platform/sm7225 ==="
           FSTABS=$(find target/a52xq platform/sm7225 -type f -name "fstab*" 2>/dev/null || true)
-          if [ -z "$FSTABS" ]; then
-            echo "PERINGATAN: Tidak ada file fstab* ditemukan di target/a52xq atau platform/sm7225."
-          else
-            for f in $FSTABS; do
-              echo "--- $f ---"
-              grep -nE '^(system|system_ext|vendor|product|odm)[[:space:]]' "$f" || echo "(tidak ada entri partisi logis)"
-              if grep -qE '^(system|system_ext|vendor|product|odm)[[:space:]].*[[:space:]]erofs[[:space:]]' "$f"; then
-                echo "OK: Entri erofs ditemukan di $f"
-              else
-                echo "PERINGATAN: Belum ada entri erofs untuk partisi logis di $f"
-              fi
-            done
-          fi
+          for f in $FSTABS; do
+            echo "--- $f ---"
+            grep -nE '^(system|system_ext|vendor|product|odm)[[:space:]]' "$f" || true
+          done
 
-      - name: Pasang JDK 17
+      - name: Set up JDK 21 (Zulu)
+        id: jdk_zulu
+        continue-on-error: true
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: "17"
+          distribution: zulu
+          java-version: "21"
+
+      - name: Set up JDK 21 (fallback Corretto)
+        if: steps.jdk_zulu.outcome != 'success'
+        uses: actions/setup-java@v4
+        with:
+          distribution: corretto
+          java-version: "21"
 
       - name: Pasang dependensi build
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            attr ccache clang lld ffmpeg webp \
-            libbrotli-dev libzstd-dev protobuf-compiler \
-            python3-pip python3-venv zip unzip p7zip-full \
-            "linux-modules-extra-$(uname -r)"
+          DEBIAN_FRONTEND=noninteractive sudo apt-get install -yq \
+            attr ccache clang ffmpeg fuse2fs libbrotli-dev libbz2-dev \
+            libgtest-dev libprotobuf-dev libunwind-dev libpcre2-dev \
+            libzstd-dev lld protobuf-compiler webp \
+            python3-pip python3-venv zip unzip p7zip-full
           sudo modprobe erofs || true
           sudo modprobe f2fs || true
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions@localhost"
 
-      - name: Siapkan environment dan build ROM a52xq
+      - name: Siapkan environment dan Apktool v3.0.3
+        shell: bash
+        env:
+          GH_HOST: github.com
+        run: |
+          set -e
+          chmod +x buildenv.sh scripts/*.sh external/make.sh || true
+          source ./buildenv.sh a52xq
+          {
+            echo "DEBUG=$DEBUG"
+            echo "SRC_DIR=$SRC_DIR"
+            echo "OUT_DIR=$OUT_DIR"
+            echo "ODIN_DIR=$ODIN_DIR"
+            echo "FW_DIR=$FW_DIR"
+            echo "TOOLS_DIR=$TOOLS_DIR"
+            echo "APKTOOL_DIR=$APKTOOL_DIR"
+            echo "WORK_DIR=$WORK_DIR"
+            echo "TMP_DIR=$TMP_DIR"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$TOOLS_DIR/bin"
+          echo "$TOOLS_DIR/bin" >> "$GITHUB_PATH"
+          curl -fL --retry 3 -o "$TOOLS_DIR/bin/apktool.jar" \
+            "https://${GH_HOST}/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar"
+          test -s "$TOOLS_DIR/bin/apktool.jar"
+          printf '#!/bin/bash\nexec java -jar "$(dirname "$0")/apktool.jar" "$@"\n' > "$TOOLS_DIR/bin/apktool"
+          chmod +x "$TOOLS_DIR/bin/apktool"
+          if [ -f external/make.sh ]; then
+            sed -i 's/^APKTOOL=true/APKTOOL=false/g' external/make.sh
+          fi
+          if [ -f scripts/build_dependencies.sh ]; then
+            ./scripts/build_dependencies.sh
+          fi
+
+      - name: Build ROM a52xq
         shell: bash
         run: |
-          chmod +x buildenv.sh scripts/*.sh || true
           source ./buildenv.sh a52xq
           unica make_rom
           ls -lh out/
