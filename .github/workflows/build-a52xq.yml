@@ -90,7 +90,20 @@ jobs:
           curl -fL --retry 3 -o "$TOOLS_DIR/bin/apktool.jar" \
             "https://${GH_HOST}/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar"
           test -s "$TOOLS_DIR/bin/apktool.jar"
-          printf '#!/bin/bash\nexec java -jar "$(dirname "$0")/apktool.jar" "$@"\n' > "$TOOLS_DIR/bin/apktool"
+          cat <<'EOF' > "$TOOLS_DIR/bin/apktool"
+          #!/bin/bash
+          jvm_opts=()
+          app_args=()
+          for arg in "$@"; do
+            if [[ "$arg" == -J* ]]; then
+              jvm_opts+=("${arg#-J}")
+            else
+              app_args+=("$arg")
+            fi
+          done
+          exec java "${jvm_opts[@]}" -jar "$(dirname "$0")/apktool.jar" "${app_args[@]}"
+          EOF
+
           chmod +x "$TOOLS_DIR/bin/apktool"
           if [ -f external/make.sh ]; then
             sed -i 's/^APKTOOL=true/APKTOOL=false/g' external/make.sh
