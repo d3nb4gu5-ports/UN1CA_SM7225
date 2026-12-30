@@ -6,9 +6,9 @@ LOG "- Extracting boot.img"
 EVAL "mkdir -p \"$TMP_DIR\""
 EVAL "cp -a \"$WORK_DIR/kernel/boot.img\" \"$TMP_DIR/boot.img\""
 
-MKBOOTING_ARGS="$(unpack_booting --boot_img "$TMP_DIR/boot.img" --out "$TMP_DIR/out")"
+MKBOOTIMG_ARGS="$(unpack_bootimg --boot_img "$TMP_DIR/boot.img" --out "$TMP_DIR/out")"
 
-[ ! -f "$TMP_DIR/out/kernel" ] && ABORT "Failed to extract boot.img\n\n$MKBOOTING_ARGS"
+[ ! -f "$TMP_DIR/out/kernel" ] && ABORT "Failed to extract boot.img\n\n$MKBOOTIMG_ARGS"
 
 PATCHED=false
 API_SUB="api"
@@ -32,16 +32,16 @@ fi
 if ! $PATCHED; then
     LOG "\033[0;33m! Nothing to do\033[0m"
     EVAL "rm -rf \"$TMP_DIR\""
-    unset MKBOOTING_ARGS PATCHED API_SUB API_DOM KERNEL_ZIP K_IMG
+    unset MKBOOTIMG_ARGS PATCHED API_SUB API_DOM KERNEL_ZIP K_IMG
     return 0
 fi
 
 LOG "- Repacking boot.img"
 
-EVAL "mkbooting $MKBOOTING_ARGS -o \"$TMP_DIR/new-boot.img\""
+EVAL "mkbootimg $MKBOOTIMG_ARGS -o \"$TMP_DIR/new-boot.img\""
 echo -n "SEANDROIDENFORCE" >> "$TMP_DIR/new-boot.img"
 EVAL "mv -f \"$TMP_DIR/new-boot.img\" \"$WORK_DIR/kernel/boot.img\""
 
 EVAL "rm -rf \"$TMP_DIR\""
 
-unset MKBOOTING_ARGS PATCHED API_SUB API_DOM KERNEL_ZIP K_IMG
+unset MKBOOTIMG_ARGS PATCHED API_SUB API_DOM KERNEL_ZIP K_IMG
