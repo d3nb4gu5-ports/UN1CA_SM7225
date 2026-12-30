@@ -150,6 +150,8 @@ jobs:
           set -e
           source ./buildenv.sh a52xq
           ./scripts/extract_fw.sh
+          echo "=== Cek file kebijakan SSRM & DVFS ==="
+          find "$FW_DIR" -type f \( -name "siop_*" -o -name "dvfs_policy_*" \) 2>/dev/null || true
 
           mkdir -p /tmp/daydream
           API_SUB="api"
