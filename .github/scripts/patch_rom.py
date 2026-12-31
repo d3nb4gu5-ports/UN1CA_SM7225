@@ -117,6 +117,8 @@ SKIP_DONOR_ONLY = (
     "stock_blobs",
     "0001-Enable-real-time-network-speed-in-status-bar.patch",
     "0002-Enable-Smart-View-tile-visibility-settings.patch",
+    "0001-Allow-custom-platform-signature.patch",
+    "0001-Launch-UN1CA-Updates-from-suggestions.patch",
 )
 for name in SKIP_DONOR_ONLY:
     for fp in Path("unica").rglob(name):
