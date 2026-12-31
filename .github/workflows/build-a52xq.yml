@@ -215,6 +215,23 @@ jobs:
           new_text, count = pattern.subn(repl, text)
           p.write_text(new_text)
           print(f"::warning::Patch opsional dilewati (LOGW): {count} blok ({', '.join(OPTIONAL)})")
+          dvfs_p = Path("unica/patches/dvfs/customize.sh")
+          if dvfs_p.exists():
+              dvfs_text = dvfs_p.read_text()
+              dvfs_pat = re.compile(
+                  r'^([ \t]*)SMALI_PATCH(?:[^\n]*\\\n)*[^\n]*TARGET_DVFSAPP_CONFIG_DVFS_POLICY_FILENAME[^\n]*',
+                  re.MULTILINE,
+              )
+              dvfs_fix = (
+                  r'\1python3 -c \'import re; from pathlib import Path; '
+                  r'root = Path(r"'"$APKTOOL_DIR"'"); '
+                  r'[f.write_text(re.sub(r"dvfs_policy_[a-z0-9_]+", "dvfs_policy_sm7225_xx", f.read_text())) '
+                  r'for f in root.rglob("*.smali") if "dvfs_policy_" in f.read_text(errors="ignore")]\''
+              )
+              dvfs_new, dvfs_cnt = dvfs_pat.subn(dvfs_fix, dvfs_text)
+              if dvfs_cnt:
+                  dvfs_p.write_text(dvfs_new)
+                  print(f"::warning::DVFS SMALI_PATCH disesuaikan otomatis ({dvfs_cnt} blok) ke dvfs_policy_sm7225_xx")
           PY
 
       - name: Build ROM a52xq
