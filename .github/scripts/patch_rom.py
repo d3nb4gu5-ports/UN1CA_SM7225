@@ -115,8 +115,9 @@ SKIP_DONOR_ONLY = (
     "spen",
     "uwb",
     "stock_blobs",
+    "0001-Enable-real-time-network-speed-in-status-bar.patch",
 )
 for name in SKIP_DONOR_ONLY:
-    for fp in Path("unica/patches").rglob(name):
+    for fp in Path("unica").rglob(name):
         shutil.rmtree(fp) if fp.is_dir() else fp.unlink()
         print(f"::warning::Fitur donor dilewati: {fp}")
