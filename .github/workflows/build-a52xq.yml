@@ -298,9 +298,9 @@ jobs:
                       r'\1\2 || echo "::warning::Patch dilewati (tidak cocok): ' + cp.parent.name + r'"',
                       ct,
                       flags=re.MULTILINE,
-               )
-               if cnt:
-                    cp.write_text(ct_new)
+                  )
+                  if cnt:
+                      cp.write_text(ct_new)
           PY
 
       - name: Build ROM a52xq
