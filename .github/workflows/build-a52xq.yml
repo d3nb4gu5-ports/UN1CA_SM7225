@@ -234,10 +234,32 @@ jobs:
                   "DVFS_PY"
               )
           
-              dvfs_new, dvfs_cnt = dvfs_pat.subn(dvfs_fix, dvfs_text)
-              if dvfs_cnt:
-                  dvfs_p.write_text(dvfs_new)
-                  print(f"::warning::DVFS SMALI_PATCH disesuaikan otomatis ({dvfs_cnt} blok) ke dvfs_policy_sm7225_xx")
+          dvfs_new, dvfs_cnt = dvfs_pat.subn(dvfs_fix, dvfs_text)
+          if dvfs_cnt:
+              print(f"::warning::DVFS SMALI_PATCH disesuaikan otomatis ({dvfs_cnt} blok)")
+
+          ssrm_pat = re.compile(
+              r'^([ \t]*)SMALI_PATCH(?:[^\n]*\\\n)*[^\n]*TARGET_DVFSAPP_CONFIG_SSRM_POLICY_FILENAME[^\n]*',
+              re.MULTILINE,
+          )
+          ssrm_fix = (
+              r'\1python3 - "$APKTOOL_DIR" "$SOURCE_DVFSAPP_CONFIG_SSRM_POLICY_FILENAME" "$TARGET_DVFSAPP_CONFIG_SSRM_POLICY_FILENAME" <<\'SSRM_PY\'\n'
+              "import sys\n"
+              "from pathlib import Path\n"
+              "root, src, tgt = Path(sys.argv[1]), sys.argv[2], sys.argv[3]\n"
+              "for f in root.rglob('*.smali'):\n"
+              "    s = f.read_text(errors='ignore')\n"
+              "    if src in s:\n"
+              "        f.write_text(s.replace(src, tgt))\n"
+              "SSRM_PY"
+          )
+          dvfs_new, ssrm_cnt = ssrm_pat.subn(ssrm_fix, dvfs_new)
+          if ssrm_cnt:
+              print(f"::warning::SSRM SMALI_PATCH disesuaikan otomatis ({ssrm_cnt} blok)")
+
+          if dvfs_cnt or ssrm_cnt:
+              dvfs_p.write_text(dvfs_new)
+
           PY
 
       - name: Build ROM a52xq
