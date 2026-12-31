@@ -153,35 +153,59 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -e
+          set -euo pipefail
+
           source ./buildenv.sh a52xq
-          EXT_TAG="fw-extracted-v1"
-          API_SUB="api"
-          API_DOM="github.com"
-          EXT_API="https://${API_SUB}.${API_DOM}/repos/${{ github.repository }}/releases/tags/${EXT_TAG}"
-          mkdir -p "$FW_DIR" /tmp/ext_cache
+          TAG="fw-extracted-v1"
+          PARTS_DIR="/tmp/fw_parts"
+          TARGET_DIR="${WORK_DIR:-$GITHUB_WORKSPACE}"
 
-          AUTH_ARGS=()
-          [ -n "${GH_TOKEN:-}" ] && AUTH_ARGS=(-H "Authorization: Bearer ${GH_TOKEN}")
+          mkdir -p "$PARTS_DIR" "$TARGET_DIR"
 
-          if curl -fsSL "${AUTH_ARGS[@]}" "$EXT_API" -o /tmp/ext_cache/rel.json; then
-            python3 -c "import json; d=json.load(open('/tmp/ext_cache/rel.json')); [print(a['browser_download_url'], a['name']) for a in sorted(d.get('assets',[]), key=lambda x: x['name']) if a['name'].startswith('extracted_fw.tar.')]" > /tmp/ext_cache/list.txt || true
-            if [ -s /tmp/ext_cache/list.txt ]; then
-              echo "Cache ekstrak ${EXT_TAG} ditemukan, menarik pecahan..."
-              while read -r url name; do
-                curl -fL --retry 3 "${AUTH_ARGS[@]}" -o "/tmp/ext_cache/${name}" "$url"
-              done < /tmp/ext_cache/list.txt
-              cat /tmp/ext_cache/extracted_fw.tar.* | tar -xf - -C "$FW_DIR"
-            fi
-          fi
-          rm -rf /tmp/ext_cache
+          mapfile -t ASSETS < <(
+            gh release view "$TAG" --repo "${{ github.repository }}" \
+              --json assets \
+              --jq '.assets | sort_by(.name)[] | "\(.name)\t\(.url)"' \
+              2>/dev/null || true
+          )
 
-          if [ -n "$(ls -A "$FW_DIR" 2>/dev/null)" ]; then
-            echo "restored=true" >> "$GITHUB_OUTPUT"
-            echo "OK: Hasil ekstrak dipulihkan dari ${EXT_TAG}, skip unduh & ekstrak ulang."
-          else
+          if [ "${#ASSETS[@]}" -eq 0 ]; then
+            echo "Release $TAG kosong atau belum ada."
             echo "restored=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+
+          echo "Mengunduh ${#ASSETS[@]} pecahan secara paralel (4 koneksi)..."
+          printf '%s\n' "${ASSETS[@]}" | xargs -d '\n' -P 4 -I {} bash -c '
+            IFS=$'\''\t'\'' read -r name url <<< "$1"
+            curl -fL -sS --retry 3 --retry-delay 2 \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/octet-stream" \
+              -o "'"$PARTS_DIR"'/${name}" "$url"
+            echo "Selesai: $name"
+          ' _ {}
+
+          FIRST_NAME="${ASSETS[0]%%$'\t'*}"
+          echo "Mengekstrak langsung dari pipe (awal: $FIRST_NAME)..."
+
+          case "$FIRST_NAME" in
+            *.tar.zst*|*.tzst*)
+              cat "$PARTS_DIR"/* | zstd -d -T0 | tar -xf - -C "$TARGET_DIR"
+              ;;
+            *.tar.gz*|*.tgz*)
+              cat "$PARTS_DIR"/* | gzip -dc | tar -xf - -C "$TARGET_DIR"
+              ;;
+            *.tar.xz*|*.txz*)
+              cat "$PARTS_DIR"/* | xz -dc -T0 | tar -xf - -C "$TARGET_DIR"
+              ;;
+            *)
+              cat "$PARTS_DIR"/* | tar -xf - -C "$TARGET_DIR"
+              ;;
+          esac
+
+          rm -rf "$PARTS_DIR"
+          echo "restored=true" >> "$GITHUB_OUTPUT"
+          echo "Pemulihan cache firmware selesai."
 
       - name: Siapkan firmware donor & target (hanya jika ekstrak belum ada)
         if: steps.ext_cache.outputs.restored != 'true'
