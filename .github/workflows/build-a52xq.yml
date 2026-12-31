@@ -129,7 +129,7 @@ jobs:
           if [ -f external/make.sh ]; then
             sed -i 's/^APKTOOL=true/APKTOOL=false/g' external/make.sh
           fi
-          
+
       - name: Build dependencies jika cache kosong
         if: steps.cache_tools.outputs.cache-hit != 'true'
         shell: bash
@@ -147,137 +147,50 @@ jobs:
             ${{ env.TOOLS_DIR }}
           key: ${{ steps.cache_tools.outputs.cache-primary-key }}
 
-      - name: Pulihkan hasil ekstrak firmware (fw-extracted-v1)
+      - name: Restore cache hasil ekstrak firmware
         id: ext_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ env.FW_DIR }}
+          key: fw-extracted-sm7225-${{ hashFiles('target/a52xq/config.sh') }}
+          restore-keys: |
+            fw-extracted-sm7225-
+
+      - name: Unduh dan ekstrak firmware (hanya jika cache kosong)
+        if: steps.ext_cache.outputs.cache-hit != 'true'
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-
-          source ./buildenv.sh a52xq
-          TAG="fw-extracted-v1"
-          PARTS_DIR="/tmp/fw_parts"
-          TARGET_DIR="${WORK_DIR:-$GITHUB_WORKSPACE}"
-
-          mkdir -p "$PARTS_DIR" "$TARGET_DIR"
-
-          mapfile -t ASSETS < <(
-            gh release view "$TAG" --repo "${{ github.repository }}" \
-              --json assets \
-              --jq '.assets | sort_by(.name)[] | "\(.name)\t\(.url)"' \
-              2>/dev/null || true
-          )
-
-          if [ "${#ASSETS[@]}" -eq 0 ]; then
-            echo "Release $TAG kosong atau belum ada."
-            echo "restored=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          echo "Mengunduh ${#ASSETS[@]} pecahan secara paralel (4 koneksi)..."
-          printf '%s\n' "${ASSETS[@]}" | xargs -d '\n' -P 4 -I {} bash -c '
-            IFS=$'\''\t'\'' read -r name url <<< "$1"
-            curl -fL -sS --retry 3 --retry-delay 2 \
-              -H "Authorization: Bearer ${GH_TOKEN}" \
-              -H "Accept: application/octet-stream" \
-              -o "'"$PARTS_DIR"'/${name}" "$url"
-            echo "Selesai: $name"
-          ' _ {}
-
-          FIRST_NAME="${ASSETS[0]%%$'\t'*}"
-          echo "Mengekstrak langsung dari pipe (awal: $FIRST_NAME)..."
-
-          case "$FIRST_NAME" in
-            *.tar.zst*|*.tzst*)
-              cat "$PARTS_DIR"/* | zstd -d -T0 | tar -xf - -C "$TARGET_DIR"
-              ;;
-            *.tar.gz*|*.tgz*)
-              cat "$PARTS_DIR"/* | gzip -dc | tar -xf - -C "$TARGET_DIR"
-              ;;
-            *.tar.xz*|*.txz*)
-              cat "$PARTS_DIR"/* | xz -dc -T0 | tar -xf - -C "$TARGET_DIR"
-              ;;
-            *)
-              cat "$PARTS_DIR"/* | tar -xf - -C "$TARGET_DIR"
-              ;;
-          esac
-
-          rm -rf "$PARTS_DIR"
-          echo "restored=true" >> "$GITHUB_OUTPUT"
-          echo "Pemulihan cache firmware selesai."
-
-      - name: Siapkan firmware donor & target (hanya jika ekstrak belum ada)
-        if: steps.ext_cache.outputs.restored != 'true'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           source ./buildenv.sh a52xq
-          mkdir -p "$ODIN_DIR" /tmp/fw_cache
-          TAG="fw-cache-v1"
-          API_SUB="api"
-          API_DOM="github.com"
-          REL_API="https://${API_SUB}.${API_DOM}/repos/${{ github.repository }}/releases/tags/${TAG}"
-
-          AUTH_ARGS=()
-          [ -n "${GH_TOKEN:-}" ] && AUTH_ARGS=(-H "Authorization: Bearer ${GH_TOKEN}")
-
-          if curl -fsSL "${AUTH_ARGS[@]}" "$REL_API" -o /tmp/fw_cache/rel.json; then
-            python3 -c "import json; d=json.load(open('/tmp/fw_cache/rel.json')); [print(a['browser_download_url'], a['name']) for a in sorted(d.get('assets',[]), key=lambda x: x['name']) if a['name'].startswith('odin_fw.tar.')]" > /tmp/fw_cache/list.txt || true
-            if [ -s /tmp/fw_cache/list.txt ]; then
-              echo "Cache Release ${TAG} ditemukan, menarik pecahan firmware..."
-              while read -r url name; do
-                curl -fL --retry 3 "${AUTH_ARGS[@]}" -o "/tmp/fw_cache/${name}" "$url"
-              done < /tmp/fw_cache/list.txt
-              cat /tmp/fw_cache/odin_fw.tar.* | tar -xf - -C "$ODIN_DIR"
-            fi
-          fi
-          rm -rf /tmp/fw_cache
-
+          mkdir -p "$ODIN_DIR" "$FW_DIR"
           if [ -z "$(ls -A "$ODIN_DIR" 2>/dev/null)" ]; then
-            echo "Cache Release belum ada, mengunduh dari server Samsung..."
             ./scripts/download_fw.sh
-
-            echo "Membungkus dan mengunggah pecahan firmware ke Release ${TAG}..."
-            mkdir -p /tmp/fw_cache/parts
-            tar -cf - -C "$ODIN_DIR" . | split -b 1800M -d -a 2 - /tmp/fw_cache/parts/odin_fw.tar.
-            gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
-            gh release create "$TAG" /tmp/fw_cache/parts/odin_fw.tar.* \
-              --title "Cache Firmware Odin (SM-S918B + SM-A526B)" \
-              --notes "Cache otomatis untuk build a52xq. Hapus tag ini jika ganti firmware."
-            rm -rf /tmp/fw_cache
           fi
+          if [ -z "$(ls -A "$FW_DIR" 2>/dev/null)" ]; then
+            ./scripts/extract_fw.sh
+          fi
+          rm -rf "$ODIN_DIR"
+
+      - name: Simpan cache hasil ekstrak firmware
+        if: always() && steps.ext_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ env.FW_DIR }}
+          key: ${{ steps.ext_cache.outputs.cache-primary-key }}
 
       - name: Build ROM a52xq
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           source ./buildenv.sh a52xq
-          EXT_TAG="fw-extracted-v1"
-
-          if [ -z "$(ls -A "$FW_DIR" 2>/dev/null)" ]; then
-            rm -rf /tmp/ext_cache
-            ./scripts/extract_fw.sh
-            mkdir -p /tmp/ext_cache/parts
-            tar -cf - -C "$FW_DIR" . | split -b 1800M -d -a 2 - /tmp/ext_cache/parts/extracted_fw.tar.
-            gh release delete "$EXT_TAG" --yes --cleanup-tag 2>/dev/null || true
-            gh release create "$EXT_TAG" /tmp/ext_cache/parts/extracted_fw.tar.* \
-              --title "Cache Ekstrak Firmware (SM-S918B + SM-A526B)" \
-              --notes "Cache otomatis hasil extract_fw.sh. Hapus tag ini jika ganti firmware."
-            rm -rf /tmp/ext_cache
-          fi
-
           echo "=== Cek file kebijakan SSRM & DVFS ==="
           find "$FW_DIR" -type f \( -name "siop_*" -o -name "dvfs_policy_*" \) 2>/dev/null || true
           export PATH="$TOOLS_DIR/bin:$PATH"
           ./scripts/make_rom.sh
           ls -lh "$OUT_DIR" out/ 2>/dev/null || true
 
-          
       - name: Pecah file ZIP jadi bagian 1800M
         shell: bash
         run: |
@@ -296,4 +209,3 @@ jobs:
           tag_name: a52xq-sm7225-${{ github.run_number }}
           name: UN1CA sm7225 a52xq #${{ github.run_number }}
           files: release_parts/*
-
