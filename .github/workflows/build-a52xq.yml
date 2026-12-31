@@ -55,14 +55,24 @@ jobs:
           distribution: corretto
           java-version: "21"
 
+      - name: Cache paket apt
+        id: cache-apt
+        uses: actions/cache@v4
+        with:
+          path: /var/cache/apt/archives
+          key: apt-sm7225-${{ runner.os }}-v1
+
+      
       - name: Pasang dependensi build
         run: |
-          sudo apt-get update
-          DEBIAN_FRONTEND=noninteractive sudo apt-get install -yq \
+          sudo rm -f /etc/apt/apt.conf.d/docker-clean
+          sudo apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive sudo apt-get install -y -qq --no-install-recommends \
             attr ccache clang ffmpeg fuse2fs libbrotli-dev libbz2-dev \
             libgtest-dev libprotobuf-dev libunwind-dev libpcre2-dev \
             libzstd-dev lld protobuf-compiler webp \
             python3-pip python3-venv zip unzip p7zip-full
+          sudo rm -f /var/cache/apt/archives/lock /var/cache/apt/archives/partial/*
           sudo modprobe erofs || true
           sudo modprobe f2fs || true
           git config --global user.name "github-actions[bot]"
