@@ -190,27 +190,32 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
+          import re
           from pathlib import Path
 
           p = Path("unica/patches/bluetooth/customize.sh")
           text = p.read_text()
-          lines = text.splitlines(keepends=True)
-          out = []
-          changed = False
 
-          for line in lines:
-              if "head_sar" in line and "APPLY_PATCH" in line and not line.lstrip().startswith("#"):
-                  indent = line[:len(line) - len(line.lstrip())]
-                  out.append(f'{indent}LOGW "Patch opsional dilewati untuk a52xq: head_sar"\n')
-                  changed = True
-              else:
-                  out.append(line)
+          # Tangkap panggilan APPLY_PATCH satu baris maupun multiline (dengan \) yang memuat head_sar
+          pattern = re.compile(
+              r'^([ \t]*)APPLY_PATCH(?:[^\n]*\\\n)*[^\n]*head_sar[^\n]*',
+              re.MULTILINE,
+          )
 
-          if changed:
-              p.write_text("".join(out))
-              print("::warning::Patch opsional dilewati (LOGW): head_sar")
+          new_text, count = pattern.subn(
+              r'\1LOGW "Patch opsional dilewati untuk a52xq: head_sar"',
+              text,
+          )
+
+          if count:
+              p.write_text(new_text)
+              print(f"::warning::Patch opsional dilewati (LOGW): head_sar ({count} blok)")
           else:
-              print("Baris APPLY_PATCH head_sar tidak ditemukan.")
+              print("::error::Blok APPLY_PATCH head_sar masih belum cocok! Baris sekitar 219:")
+              for i, line in enumerate(text.splitlines(), 1):
+                  if 210 <= i <= 230:
+                      print(f"{i}: {line}")
+              raise SystemExit(1)
           PY
 
       
