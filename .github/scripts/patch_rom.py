@@ -149,7 +149,7 @@ for sh in Path("scripts").rglob("*.sh"):
         out.append(line)
     if changed:
         sh.write_text("".join(out))
-KEEP_MODS = {"csc", "deknox", "knoxpatch", "settings", "setupwizard", "tweaks", "wallpaper}
+KEEP_MODS = {"csc", "deknox", "knoxpatch", "settings", "setupwizard", "tweaks", "wallpaper"}
 mods_dir = Path("unica/mods")
 if mods_dir.exists():
     for item in mods_dir.iterdir():
