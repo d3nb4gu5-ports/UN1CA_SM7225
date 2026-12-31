@@ -119,6 +119,7 @@ SKIP_DONOR_ONLY = (
     "0002-Enable-Smart-View-tile-visibility-settings.patch",
     "0001-Allow-custom-platform-signature.patch",
     "0001-Launch-UN1CA-Updates-from-suggestions.patch",
+    "0003-Enable-quick-switch-to-Secure-Folder-feature.patch",
 )
 for name in SKIP_DONOR_ONLY:
     for fp in Path("unica").rglob(name):
