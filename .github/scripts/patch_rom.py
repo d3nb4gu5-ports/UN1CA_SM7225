@@ -141,10 +141,11 @@ for sh in Path("scripts").rglob("*.sh"):
     out = []
     changed = False
     for line in sh.read_text().splitlines(True):
-        if "git apply" in line and "||" not in line and not line.lstrip().startswith("#"):
-            stripped = line.rstrip("\r\n")
-            eol = line[len(stripped):]
-            line = f'{stripped} || echo "::warning::Patch dilewati (tidak cocok)"{eol}'
+        if "git apply" in line and "2>/dev/null" not in line and not line.lstrip().startswith("#"):
+            raw = line.rstrip("\r\n")
+            eol = line[len(raw):]
+            stripped = raw.replace(" --verbose", "")
+            line = f'{stripped} >/dev/null 2>&1 || echo "::warning::Patch dilewati (tidak cocok)"{eol}'
             changed = True
         out.append(line)
     if changed:
