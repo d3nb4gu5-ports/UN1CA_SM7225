@@ -257,12 +257,22 @@ jobs:
           PY
 
           rm -rf "$TMP_CHK"
-      
 
       - name: Upload ROM ke GitHub Release
-        uses: softprops/action-gh-release@v2
         if: success()
-        with:
-          tag_name: a52xq-sm7225-${{ github.run_number }}
-          name: UN1CA sm7225 a52xq #${{ github.run_number }}
-          files: release_parts/*
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          ROM_ZIP=$(find "$OUT_DIR" out -maxdepth 2 -type f -name "*.zip" ! -name "*target_files*" 2>/dev/null | head -n 1)
+          test -n "$ROM_ZIP"
+          BASENAME=$(basename "$ROM_ZIP")
+          mkdir -p upload_parts
+          split -b 1900M -d -a 2 "$ROM_ZIP" "upload_parts/${BASENAME}.part"
+          TZ=Asia/Jakarta STAMP="$(date +'%Y%m%d')"
+          TAG="a52xq-sm7225-${{ github.run_number }}-${STAMP}"
+          TITLE="UN1CA sm7225 a52xq #${{ github.run_number }} (${STAMP})"
+          gh release create "$TAG" upload_parts/* \
+            --title "$TITLE" \
+            --notes "Gabungkan file di PC/Termux dengan perintah: cat ${BASENAME}.part* > ${BASENAME}"
+
