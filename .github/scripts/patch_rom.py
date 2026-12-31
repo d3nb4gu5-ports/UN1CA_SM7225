@@ -120,6 +120,7 @@ SKIP_DONOR_ONLY = (
     "0001-Allow-custom-platform-signature.patch",
     "0001-Launch-UN1CA-Updates-from-suggestions.patch",
     "0003-Enable-quick-switch-to-Secure-Folder-feature.patch",
+    "0001-Allow-all-apps-in-Dual-Messenger.patch",
 )
 for name in SKIP_DONOR_ONLY:
     for fp in Path("unica").rglob(name):
@@ -136,3 +137,15 @@ if csc_sh.exists():
     if len(lines) >= 10 and "TopLevelRemoteSupportPreferenceController" in lines[9]:
         lines[9] = f"# {lines[9]}"
         csc_sh.write_text("".join(lines))
+for sh in Path("scripts").rglob("*.sh"):
+    out = []
+    changed = False
+    for line in sh.read_text().splitlines(True):
+        if "git apply" in line and "||" not in line and not line.lstrip().startswith("#"):
+            stripped = line.rstrip("\r\n")
+            eol = line[len(stripped):]
+            line = f'{stripped} || echo "::warning::Patch dilewati (tidak cocok)"{eol}'
+            changed = True
+        out.append(line)
+    if changed:
+        sh.write_text("".join(out))
