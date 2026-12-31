@@ -116,6 +116,7 @@ SKIP_DONOR_ONLY = (
     "uwb",
     "stock_blobs",
     "0001-Enable-real-time-network-speed-in-status-bar.patch",
+    "0002-Enable-Smart-View-tile-visibility-settings.patch",
 )
 for name in SKIP_DONOR_ONLY:
     for fp in Path("unica").rglob(name):
@@ -126,4 +127,9 @@ for csc in Path("unica").rglob("cscfeature.xml"):
     tag = "<CscFeature_Setting_SupportRealTimeNetworkSpeed>TRUE</CscFeature_Setting_SupportRealTimeNetworkSpeed>"
     if "SupportRealTimeNetworkSpeed" not in xml and "</FeatureSet>" in xml:
         csc.write_text(xml.replace("</FeatureSet>", f"    {tag}\n</FeatureSet>", 1))
-
+csc_sh = Path("unica/mods/csc/customize.sh")
+if csc_sh.exists():
+    lines = csc_sh.read_text().splitlines(True)
+    if len(lines) >= 10 and "TopLevelRemoteSupportPreferenceController" in lines[9]:
+        lines[9] = f"# {lines[9]}"
+        csc_sh.write_text("".join(lines))
