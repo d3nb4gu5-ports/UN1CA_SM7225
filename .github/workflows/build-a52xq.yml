@@ -147,38 +147,45 @@ jobs:
             ${{ env.TOOLS_DIR }}
           key: ${{ steps.cache_tools.outputs.cache-primary-key }}
 
-      - name: Restore cache hasil ekstrak firmware
+      - name: Pulihkan hasil ekstrak firmware (fw-extracted-v1)
         id: ext_cache
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            ${{ env.FW_DIR }}
-          key: fw-extracted-sm7225-${{ hashFiles('target/a52xq/config.sh') }}
-          restore-keys: |
-            fw-extracted-sm7225-
-
-      - name: Unduh dan ekstrak firmware (hanya jika cache kosong)
-        if: steps.ext_cache.outputs.cache-hit != 'true'
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -e
-          source ./buildenv.sh a52xq
-          mkdir -p "$ODIN_DIR" "$FW_DIR"
-          if [ -z "$(ls -A "$ODIN_DIR" 2>/dev/null)" ]; then
-            ./scripts/download_fw.sh
-          fi
-          if [ -z "$(ls -A "$FW_DIR" 2>/dev/null)" ]; then
-            ./scripts/extract_fw.sh
-          fi
-          rm -rf "$ODIN_DIR"
+          set -euo pipefail
 
-      - name: Simpan cache hasil ekstrak firmware
-        if: always() && steps.ext_cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            ${{ env.FW_DIR }}
-          key: ${{ steps.ext_cache.outputs.cache-primary-key }}
+          source ./buildenv.sh a52xq
+          TAG="fw-extracted-v1"
+          PARTS_DIR="/tmp/fw_parts"
+
+          mkdir -p "$PARTS_DIR" "$FW_DIR"
+
+          mapfile -t ASSETS < <(
+            gh release view "$TAG" --repo "${{ github.repository }}" \
+              --json assets \
+              --jq '.assets | map(select(.name | startswith("extracted_fw.tar."))) | sort_by(.name)[] | "\(.name)\t\(.url)"'
+          )
+
+          if [ "${#ASSETS[@]}" -eq 0 ]; then
+            echo "Pecahan extracted_fw.tar.* tidak ditemukan di $TAG."
+            exit 1
+          fi
+
+          echo "Mengunduh ${#ASSETS[@]} pecahan secara paralel (7 koneksi)..."
+          printf '%s\n' "${ASSETS[@]}" | xargs -d '\n' -P 7 -I {} bash -c '
+            IFS=$'\''\t'\'' read -r name url <<< "$1"
+            curl -fL -sS --retry 3 --retry-delay 2 \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/octet-stream" \
+              -o "'"$PARTS_DIR"'/${name}" "$url"
+            echo "Selesai: $name"
+          ' _ {}
+
+          echo "Mengekstrak langsung ke $FW_DIR..."
+          cat "$PARTS_DIR"/extracted_fw.tar.* | tar -xf - -C "$FW_DIR"
+          rm -rf "$PARTS_DIR"
+          echo "Pemulihan $FW_DIR selesai."
 
       - name: Build ROM a52xq
         shell: bash
