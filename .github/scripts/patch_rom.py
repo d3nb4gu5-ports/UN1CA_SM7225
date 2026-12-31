@@ -1,5 +1,9 @@
 import re
 from pathlib import Path
+vm_patch = Path("unica/patches/miscs/smali/system/framework/services.jar/0001-Disable-vendor-mismatch-warning.patch")
+if vm_patch.exists():
+    vm_patch.unlink()
+    print("::warning::Patch vendor mismatch dihapus sebelum build")
 
 p = Path("unica/patches/bluetooth/customize.sh")
 text = p.read_text()
