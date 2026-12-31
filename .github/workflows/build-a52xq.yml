@@ -189,6 +189,22 @@ jobs:
         run: |
           rm -f unica/patches/bluetooth/head_sar/Bluetooth.apk/0001-Enable-SUPPORT_HEAD_SAR_BACKOFF-support.patch
 
+      - name: Lewati patch opsional (LOGW) dan biarkan patch inti ABORT
+        shell: bash
+        run: |
+          SKIP_LIST=(
+            "unica/patches/bluetooth/head_sar/Bluetooth.apk/0001-Enable-SUPPORT_HEAD_SAR_BACKOFF-support.patch"
+          )
+
+          for patch_file in "${SKIP_LIST[@]}"; do
+            if [ -f "$patch_file" ]; then
+              rm -f "$patch_file"
+              echo "LOGW: Patch opsional dilewati untuk a52xq: $patch_file"
+              echo "::warning::Patch opsional dilewati untuk a52xq: $patch_file"
+            fi
+          done
+
+      
       - name: Build ROM a52xq
         shell: bash
         run: |
