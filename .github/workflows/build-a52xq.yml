@@ -8,8 +8,10 @@ permissions:
 
 jobs:
   rom:
+    name: Build Un1ca A52xq sm7225
     runs-on: ubuntu-24.04
     steps:
+    
       - name: Bersihkan ruang disk dan siapkan swap 16 GB
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
