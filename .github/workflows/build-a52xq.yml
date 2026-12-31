@@ -281,7 +281,7 @@ jobs:
               if ese_cnt:
                   ese_p.write_text(ese_new)
                   print(f"::warning::eSE patch disesuaikan otomatis ({ese_cnt} blok)")
-          for cp in sorted(Path("unica/patches").glob("*/customize.sh")):
+          for cp in sorted(p for d in ("unica/patches", "unica/mods", "target/a52xq") if Path(d).exists() for p in Path(d).rglob("customize.sh")):
               ct = cp.read_text()
               ct_new, cnt = re.subn(
                   r'^([ \t]*)((?:APPLY_PATCH|SMALI_PATCH|DOWNLOAD_FILE)(?:[^\n]*\\\n)*[^\n]*)$',
