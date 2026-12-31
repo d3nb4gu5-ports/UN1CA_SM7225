@@ -198,10 +198,10 @@ jobs:
           p = Path("unica/patches/bluetooth/customize.sh")
           text = p.read_text()
 
-          OPTIONAL = ("head_sar", "xlna")
+          OPTIONAL = ("head_sar", "xlna", "28f7773948050037")
           names = "|".join(re.escape(x) for x in OPTIONAL)
           pattern = re.compile(
-              rf'^([ \t]*)APPLY_PATCH(?:[^\n]*\\\n)*[^\n]*(?:{names})[^\n]*',
+              rf'^([ \t]*)(?:APPLY_PATCH|HEX_PATCH)(?:[^\n]*\\\n)*[^\n]*(?:{names})[^\n]*',
               re.MULTILINE,
           )
 
@@ -213,8 +213,7 @@ jobs:
           p.write_text(new_text)
           print(f"::warning::Patch opsional dilewati (LOGW): {count} blok ({', '.join(OPTIONAL)})")
           PY
-          grep -nE 'APPLY_PATCH|unica/patches/bluetooth/' unica/patches/bluetooth/customize.sh || true
-      
+
       - name: Build ROM a52xq
         shell: bash
         run: |
