@@ -122,6 +122,7 @@ SKIP_DONOR_ONLY = (
     "0003-Enable-quick-switch-to-Secure-Folder-feature.patch",
     "0001-Allow-all-apps-in-Dual-Messenger.patch",
     "0001-Allow-more-than-five-apps.patch",
+    "0001-Allow-disabling-secure-windows.patch",
 )
 for name in SKIP_DONOR_ONLY:
     for fp in Path("unica").rglob(name):
