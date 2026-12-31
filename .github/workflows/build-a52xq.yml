@@ -259,6 +259,28 @@ jobs:
 
           if dvfs_cnt or ssrm_cnt:
               dvfs_p.write_text(dvfs_new)
+          ese_p = Path("unica/patches/ese/customize.sh")
+          if ese_p.exists():
+              ese_text = ese_p.read_text()
+              ese_pat = re.compile(
+                  r'^([ \t]*)APPLY_PATCH\s+"system"\s+"system/app/SecureElement/SecureElement\.apk"\s+"[^"]*0001-Disable-eSE-support\.patch"',
+                  re.MULTILINE,
+              )
+              ese_fix = (
+                  "\\1python3 - \"$APKTOOL_DIR\" <<'ESE_PY'\n"
+                  "import re, sys\n"
+                  "from pathlib import Path\n"
+                  "p = Path(sys.argv[1]) / 'system/app/SecureElement/SecureElement.apk/smali/com/android/se/internal/UtilExtension.smali'\n"
+                  "if p.exists():\n"
+                  "    s = p.read_text()\n"
+                  "    s = re.sub(r'sput-boolean\\s+(v\\d+),\\s+(Lcom/android/se/internal/UtilExtension;->(?:mSupportEseHal|mEsimEnabled):Z)', r'const/4 \\1, 0x0\\n    sput-boolean \\1, \\2', s)\n"
+                  "    p.write_text(s)\n"
+                  "ESE_PY"
+              )
+              ese_new, ese_cnt = ese_pat.subn(ese_fix, ese_text)
+              if ese_cnt:
+                  ese_p.write_text(ese_new)
+                  print(f"::warning::eSE patch disesuaikan otomatis ({ese_cnt} blok)")
 
           PY
 
