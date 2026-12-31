@@ -147,45 +147,44 @@ jobs:
             ${{ env.TOOLS_DIR }}
           key: ${{ steps.cache_tools.outputs.cache-primary-key }}
 
-      - name: Pulihkan hasil ekstrak firmware (fw-extracted-v1)
-        id: ext_cache
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Restore cached firmwares archive
+        id: cache-fw
+        uses: actions/cache/restore@v4
+        with:
+          path: fw-cache.tar.zst
+          key: fw-a52xq-sm7225-zst-v1
+
+      - name: Unpack cached firmwares
+        if: steps.cache-fw.outputs.cache-hit == 'true'
         run: |
-          set -euo pipefail
+          mkdir -p out
+          tar --zstd -xf fw-cache.tar.zst -C out
 
-          source ./buildenv.sh a52xq
-          TAG="fw-extracted-v1"
-          PARTS_DIR="/tmp/fw_parts"
+      - name: Download stock firmwares
+        if: steps.cache-fw.outputs.cache-hit != 'true'
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 120
+          max_attempts: 3
+          retry_on: error
+          command: ./scripts/download_fw.sh
 
-          mkdir -p "$PARTS_DIR" "$FW_DIR"
+      - name: Extract stock firmwares
+        if: steps.cache-fw.outputs.cache-hit != 'true'
+        run: |
+          ./scripts/extract_fw.sh
+          tar -I "zstd -3 -T0" -cf fw-cache.tar.zst -C out fw
 
-          mapfile -t ASSETS < <(
-            gh release view "$TAG" --repo "${{ github.repository }}" \
-              --json assets \
-              --jq '.assets | map(select(.name | startswith("extracted_fw.tar."))) | sort_by(.name)[] | "\(.name)\t\(.url)"'
-          )
+      - name: Save cache (Always)
+        if: always() && steps.cache-fw.outputs.cache-hit != 'true' && hashFiles('fw-cache.tar.zst') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: fw-cache.tar.zst
+          key: fw-a52xq-sm7225-zst-v1
 
-          if [ "${#ASSETS[@]}" -eq 0 ]; then
-            echo "Pecahan extracted_fw.tar.* tidak ditemukan di $TAG."
-            exit 1
-          fi
+      - name: Clean cache archive before Build ROM
+        run: rm -f fw-cache.tar.zst && df -h
 
-          echo "Mengunduh ${#ASSETS[@]} pecahan secara paralel (7 koneksi)..."
-          printf '%s\n' "${ASSETS[@]}" | xargs -d '\n' -P 7 -I {} bash -c '
-            IFS=$'\''\t'\'' read -r name url <<< "$1"
-            curl -fL -sS --retry 3 --retry-delay 2 \
-              -H "Authorization: Bearer ${GH_TOKEN}" \
-              -H "Accept: application/octet-stream" \
-              -o "'"$PARTS_DIR"'/${name}" "$url"
-            echo "Selesai: $name"
-          ' _ {}
-
-          echo "Mengekstrak langsung ke $FW_DIR..."
-          cat "$PARTS_DIR"/extracted_fw.tar.* | tar -xf - -C "$FW_DIR"
-          rm -rf "$PARTS_DIR"
-          echo "Pemulihan $FW_DIR selesai."
 
       - name: Build ROM a52xq
         shell: bash
@@ -198,16 +197,6 @@ jobs:
           ./scripts/make_rom.sh
           ls -lh "$OUT_DIR" out/ 2>/dev/null || true
 
-      - name: Pecah file ZIP jadi bagian 1800M
-        shell: bash
-        run: |
-          set -e
-          mkdir -p release_parts
-          ZIP_FILE=$(find "$OUT_DIR" out -maxdepth 2 -type f -name "*.zip" 2>/dev/null | head -n 1)
-          test -n "$ZIP_FILE"
-          BASENAME=$(basename "$ZIP_FILE")
-          split -b 1800M -d -a 2 "$ZIP_FILE" "release_parts/${BASENAME}."
-          ls -lh release_parts/
 
       - name: Upload pecahan ZIP ke GitHub Release
         uses: softprops/action-gh-release@v2
