@@ -267,7 +267,7 @@ jobs:
                   re.MULTILINE,
               )
               ese_fix = (
-                  "\\1python3 - \"$APKTOOL_DIR\" <<'ESE_PY'\n"
+                  "python3 - \"$APKTOOL_DIR\" <<'ESE_PY'\n"
                   "import re, sys\n"
                   "from pathlib import Path\n"
                   "p = Path(sys.argv[1]) / 'system/app/SecureElement/SecureElement.apk/smali/com/android/se/internal/UtilExtension.smali'\n"
@@ -277,7 +277,7 @@ jobs:
                   "    p.write_text(s)\n"
                   "ESE_PY"
               )
-              ese_new, ese_cnt = ese_pat.subn(ese_fix, ese_text)
+              ese_new, ese_cnt = ese_pat.subn(lambda m: m.group(1) + ese_fix, ese_text)
               if ese_cnt:
                   ese_p.write_text(ese_new)
                   print(f"::warning::eSE patch disesuaikan otomatis ({ese_cnt} blok)")
