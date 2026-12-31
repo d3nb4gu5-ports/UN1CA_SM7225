@@ -107,3 +107,11 @@ for cp in sorted(
     )
     if cnt:
         cp.write_text(ct_new)
+SKIP_DONOR_ONLY = (
+    "0002-Disable-LOWLATENCY-support.patch",
+)
+for name in SKIP_DONOR_ONLY:
+    for fp in Path("unica/patches").rglob(name):
+        fp.unlink()
+            print(f"::warning::Fitur donor dilewati: {fp}")
+
