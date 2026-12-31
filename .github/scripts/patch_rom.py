@@ -100,7 +100,7 @@ for cp in sorted(
 ):
     ct = cp.read_text()
     ct_new, cnt = re.subn(
-        r'^([ \t]*)((?:APPLY_PATCH|SMALI_PATCH|DOWNLOAD_FILE)(?:[^\n]*\\\n)*[^\n]*)$',
+        r'^([ \t]*)((?:APPLY_PATCH|SMALI_PATCH|DOWNLOAD_FILE|ADD_TO_WORK_DIR)(?:[^\n]*\\\n)*[^\n]*)',
         r'\1\2 || echo "::warning::Patch dilewati (tidak cocok): ' + cp.parent.name + r'"',
         ct,
         flags=re.MULTILINE,
