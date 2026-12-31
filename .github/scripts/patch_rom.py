@@ -1,4 +1,3 @@
-          python3 - <<'PY'
           import re
           from pathlib import Path
 
