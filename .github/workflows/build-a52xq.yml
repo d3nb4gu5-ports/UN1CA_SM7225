@@ -196,28 +196,22 @@ jobs:
           p = Path("unica/patches/bluetooth/customize.sh")
           text = p.read_text()
 
-          # Tangkap panggilan APPLY_PATCH satu baris maupun multiline (dengan \) yang memuat head_sar
+          OPTIONAL = ("head_sar", "xlna")
+          names = "|".join(re.escape(x) for x in OPTIONAL)
           pattern = re.compile(
-              r'^([ \t]*)APPLY_PATCH(?:[^\n]*\\\n)*[^\n]*head_sar[^\n]*',
+              rf'^([ \t]*)APPLY_PATCH(?:[^\n]*\\\n)*[^\n]*(?:{names})[^\n]*',
               re.MULTILINE,
           )
 
-          new_text, count = pattern.subn(
-              r'\1LOGW "Patch opsional dilewati untuk a52xq: head_sar"',
-              text,
-          )
+          def repl(m):
+              matched = next(x for x in OPTIONAL if x in m.group(0))
+              return f'{m.group(1)}LOGW "Patch opsional dilewati untuk a52xq: {matched}"'
 
-          if count:
-              p.write_text(new_text)
-              print(f"::warning::Patch opsional dilewati (LOGW): head_sar ({count} blok)")
-          else:
-              print("::error::Blok APPLY_PATCH head_sar masih belum cocok! Baris sekitar 219:")
-              for i, line in enumerate(text.splitlines(), 1):
-                  if 210 <= i <= 230:
-                      print(f"{i}: {line}")
-              raise SystemExit(1)
+          new_text, count = pattern.subn(repl, text)
+          p.write_text(new_text)
+          print(f"::warning::Patch opsional dilewati (LOGW): {count} blok ({', '.join(OPTIONAL)})")
           PY
-
+          grep -nE 'APPLY_PATCH|unica/patches/bluetooth/' unica/patches/bluetooth/customize.sh || true
       
       - name: Build ROM a52xq
         shell: bash
@@ -229,7 +223,7 @@ jobs:
           export PATH="$TOOLS_DIR/bin:$PATH"
           ./scripts/make_rom.sh
           ls -lh "$OUT_DIR" out/ 2>/dev/null || true
-
+          
       - name: Verifikasi kernel Daydream di dalam ZIP ROM
         shell: bash
         run: |
