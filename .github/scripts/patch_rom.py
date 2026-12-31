@@ -121,3 +121,9 @@ for name in SKIP_DONOR_ONLY:
     for fp in Path("unica").rglob(name):
         shutil.rmtree(fp) if fp.is_dir() else fp.unlink()
         print(f"::warning::Fitur donor dilewati: {fp}")
+for csc in Path("unica").rglob("cscfeature.xml"):
+    xml = csc.read_text()
+    tag = "<CscFeature_Setting_SupportRealTimeNetworkSpeed>TRUE</CscFeature_Setting_SupportRealTimeNetworkSpeed>"
+    if "SupportRealTimeNetworkSpeed" not in xml and "</FeatureSet>" in xml:
+        csc.write_text(xml.replace("</FeatureSet>", f"    {tag}\n</FeatureSet>", 1))
+
