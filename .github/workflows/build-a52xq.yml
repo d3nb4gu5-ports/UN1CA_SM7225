@@ -111,6 +111,8 @@ jobs:
           app_args=()
           for arg in "$@"; do
             case "$arg" in
+              -srp|--skip-res-path)
+                ;;
               -J-*)
                 jvm_opts+=("${arg#-J}")
                 ;;
@@ -125,6 +127,7 @@ jobs:
                 ;;
             esac
           done
+
           exec java "${jvm_opts[@]}" -jar "$(dirname "$0")/apktool.jar" "${app_args[@]}"
           EOF
           chmod +x "$TOOLS_DIR/bin/apktool"
