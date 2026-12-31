@@ -284,7 +284,7 @@ jobs:
           for cp in sorted(Path("unica/patches").glob("*/customize.sh")):
               ct = cp.read_text()
               ct_new, cnt = re.subn(
-                  r'^([ \t]*)((?:APPLY_PATCH|SMALI_PATCH)(?:[^\n]*\\\n)*[^\n]*)$',
+                  r'^([ \t]*)((?:APPLY_PATCH|SMALI_PATCH|DOWNLOAD_FILE)(?:[^\n]*\\\n)*[^\n]*)$',
                   r'\1\2 || echo "::warning::Patch dilewati (tidak cocok): ' + cp.parent.name + r'"',
                   ct,
                   flags=re.MULTILINE,
