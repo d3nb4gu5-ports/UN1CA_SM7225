@@ -168,7 +168,6 @@ if [ -d "$TMP_DIR" ]; then
 fi
 
 DECODE_APEX "$WORK_DIR/system/system/apex/com.android.bt.apex"
-DECODE_APEX "$WORK_DIR/system/system/apex/com.android.bt.apex"
 EXTRACT_PAYLOAD
 
 BT_APK_PATH="$(find "$TMP_DIR/unknown/apex_payload/app" -maxdepth 2 -type f -name "Bluetooth*.apk" | head -n 1)"
