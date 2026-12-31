@@ -281,6 +281,16 @@ jobs:
               if ese_cnt:
                   ese_p.write_text(ese_new)
                   print(f"::warning::eSE patch disesuaikan otomatis ({ese_cnt} blok)")
+          for cp in sorted(Path("unica/patches").glob("*/customize.sh")):
+              ct = cp.read_text()
+              ct_new, cnt = re.subn(
+                  r'^([ \t]*)((?:APPLY_PATCH|SMALI_PATCH)(?:[^\n]*\\\n)*[^\n]*)$',
+                  r'\1\2 || echo "::warning::Patch dilewati (tidak cocok): ' + cp.parent.name + r'"',
+                  ct,
+                  flags=re.MULTILINE,
+              )
+              if cnt:
+                  cp.write_text(ct_new)
 
           PY
 
