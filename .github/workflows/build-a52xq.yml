@@ -293,15 +293,15 @@ jobs:
               for p in Path(d).rglob(pat)
           ):
 
-              ct = cp.read_text()
-              ct_new, cnt = re.subn(
-                  r'^([ \t]*)((?:APPLY_PATCH|SMALI_PATCH|DOWNLOAD_FILE)(?!\s*\()
+                  ct = cp.read_text()
+                  ct_new, cnt = re.subn(
+                  r'^([ \t]*)((?:APPLY_PATCH|SMALI_PATCH|DOWNLOAD_FILE)(?:[^\n]*\\\n)*[^\n]*)$',
                   r'\1\2 || echo "::warning::Patch dilewati (tidak cocok): ' + cp.parent.name + r'"',
                   ct,
                   flags=re.MULTILINE,
-              )
+          )
               if cnt:
-                  cp.write_text(ct_new)
+              cp.write_text(ct_new)
 
           PY
 
