@@ -113,5 +113,5 @@ SKIP_DONOR_ONLY = (
 for name in SKIP_DONOR_ONLY:
     for fp in Path("unica/patches").rglob(name):
         fp.unlink()
-            print(f"::warning::Fitur donor dilewati: {fp}")
+        print(f"::warning::Fitur donor dilewati: {fp}")
 
