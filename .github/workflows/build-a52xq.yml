@@ -189,17 +189,29 @@ jobs:
       - name: Lewati patch opsional (LOGW) dan biarkan patch inti ABORT
         shell: bash
         run: |
-          SKIP_LIST=(
-            "unica/patches/bluetooth/head_sar/Bluetooth.apk/0001-Enable-SUPPORT_HEAD_SAR_BACKOFF-support.patch"
-          )
+          python3 - <<'PY'
+          from pathlib import Path
 
-          for patch_file in "${SKIP_LIST[@]}"; do
-            if [ -f "$patch_file" ]; then
-              rm -f "$patch_file"
-              echo "LOGW: Patch opsional dilewati untuk a52xq: $patch_file"
-              echo "::warning::Patch opsional dilewati untuk a52xq: $patch_file"
-            fi
-          done
+          p = Path("unica/patches/bluetooth/customize.sh")
+          text = p.read_text()
+          lines = text.splitlines(keepends=True)
+          out = []
+          changed = False
+
+          for line in lines:
+              if "head_sar" in line and "APPLY_PATCH" in line and not line.lstrip().startswith("#"):
+                  indent = line[:len(line) - len(line.lstrip())]
+                  out.append(f'{indent}LOGW "Patch opsional dilewati untuk a52xq: head_sar"\n')
+                  changed = True
+              else:
+                  out.append(line)
+
+          if changed:
+              p.write_text("".join(out))
+              print("::warning::Patch opsional dilewati (LOGW): head_sar")
+          else:
+              print("Baris APPLY_PATCH head_sar tidak ditemukan.")
+          PY
 
       
       - name: Build ROM a52xq
