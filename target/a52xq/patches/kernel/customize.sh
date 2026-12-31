@@ -13,10 +13,23 @@ MKBOOTIMG_ARGS="$(unpack_bootimg --boot_img "$TMP_DIR/boot.img" --out "$TMP_DIR/
 PATCHED=false
 API_SUB="api"
 API_DOM="github.com"
-TARGET_ASSET="Daydream-kernel-KSU-Permissive-SUSFS-build69-20261230.zip"
-KERNEL_ZIP="$(curl -fsSL -H "Accept: application/vnd.github+json" ${GH_TOKEN:+-H "Authorization: Bearer ${GH_TOKEN}"} \
+TARGET_ASSET="Daydream-kernel-KSU-Permissive-build*"
+RESOLVED="$(curl -fsSL -H "Accept: application/vnd.github+json" ${GH_TOKEN:+-H "Authorization: Bearer ${GH_TOKEN}"} \
     "https://${API_SUB}.${API_DOM}/repos/D3nb4gu5/Daydream_kernel_a52xq/releases" \
-    | python3 -c "import sys,json; rels=json.load(sys.stdin); print(next((a['browser_download_url'] for r in rels for a in r.get('assets',[]) if a['name']=='${TARGET_ASSET}'), ''))")"
+    | python3 -c '
+import re, sys, json
+rels = json.load(sys.stdin)
+hits = [
+    a for r in rels for a in r.get("assets", [])
+    if re.fullmatch(r"Daydream-kernel-KSU-Permissive-build\d+-\d+\.zip", a["name"])
+]
+hits.sort(key=lambda a: a.get("updated_at") or a.get("created_at") or "", reverse=True)
+if hits:
+    print(hits[0]["name"] + "|" + hits[0]["browser_download_url"])
+
+')"
+TARGET_ASSET="${RESOLVED%%|*}"
+KERNEL_ZIP="${RESOLVED#*|}"
 
 [ -z "$KERNEL_ZIP" ] && ABORT "Failed to resolve ${TARGET_ASSET}"
 
