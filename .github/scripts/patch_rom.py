@@ -107,12 +107,16 @@ for cp in sorted(
     )
     if cnt:
         cp.write_text(ct_new)
+import shutil
 SKIP_DONOR_ONLY = (
     "0002-Disable-LOWLATENCY-support.patch",
     "*eSE*",
     "*ese*",
+    "spen",
+    "uwb",
+    "stock_blobs",
 )
 for name in SKIP_DONOR_ONLY:
     for fp in Path("unica/patches").rglob(name):
-        fp.unlink()
+        shutil.rmtree(fp) if fp.is_dir() else fp.unlink()
         print(f"::warning::Fitur donor dilewati: {fp}")
