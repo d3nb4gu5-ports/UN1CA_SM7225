@@ -243,7 +243,7 @@ jobs:
               re.MULTILINE,
           )
           ssrm_fix = (
-              r'\1python3 - "$APKTOOL_DIR" "$SOURCE_DVFSAPP_CONFIG_SSRM_POLICY_FILENAME" "$TARGET_DVFSAPP_CONFIG_SSRM_POLICY_FILENAME" <<\'SSRM_PY\'\n'
+              "\\1python3 - \"$APKTOOL_DIR\" \"$SOURCE_DVFSAPP_CONFIG_SSRM_POLICY_FILENAME\" \"$TARGET_DVFSAPP_CONFIG_SSRM_POLICY_FILENAME\" <<'SSRM_PY'\n"
               "import sys\n"
               "from pathlib import Path\n"
               "root, src, tgt = Path(sys.argv[1]), sys.argv[2], sys.argv[3]\n"
