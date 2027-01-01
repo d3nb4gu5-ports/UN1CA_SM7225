@@ -17,7 +17,7 @@ source "$SRC_DIR/scripts/utils/common_utils.sh"
 # - strip <method>: Deletes the supplied method in the provided smali file
 SMALI_PATCH()
 {
-    if [[ "$3" == *"HdmManager.smali" ]]; then
+  if [[ "$2" == *"knoxsdk.jar"* ]] || [[ "$3" == *"HdmManager.smali"* ]]; then
         return 0
     fi
     if [[ "$3" == *"ASKSManagerService.smali" ]]; then
