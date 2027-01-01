@@ -97,6 +97,7 @@ for cp in sorted(
     )
     if Path(d).exists()
     for p in Path(d).rglob(pat)
+        if p.parent.name != "wallpaper"
 ):
     ct = cp.read_text()
     ct_new, cnt = re.subn(
