@@ -100,8 +100,8 @@ for cp in sorted(
 ):
     ct = cp.read_text()
     ct_new, cnt = re.subn(
-        r'^([ \t]*)((?:APPLY_PATCH|SMALI_PATCH|DOWNLOAD_FILE|ADD_TO_WORK_DIR|ABORT|EVAL)(?:[^\n]*\\\n)*[^\n]*)',
-        r'\1\2 || echo "::warning::Patch dilewati (tidak cocok): ' + cp.parent.name + r'"',
+        r'^([ \t]*)((?:APPLY_PATCH|SMALI_PATCH|DOWNLOAD_FILE|ADD_TO_WORK_DIR|ABORT)(?:[^\n]*\\\n)*[^\n]*)',
+        r'\1\2 || echo "::warning::Patch dilewati - tidak cocok: ' + cp.parent.name + r'"',
         ct,
         flags=re.MULTILINE,
     )
@@ -128,6 +128,7 @@ SKIP_DONOR_ONLY = (
     "0004-Allow-disable-screen-capture-detection.patch",
     "0005-Allow-disable-ASKS.patch",
     "0001-Add-custom-disclaimer-page.patch",
+    "0001-Allow-unlimited-storage-for-Google-Photos.patch",
 )
 for name in SKIP_DONOR_ONLY:
     for fp in Path("unica").rglob(name):
