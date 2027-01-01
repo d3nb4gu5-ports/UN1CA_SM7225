@@ -126,6 +126,7 @@ SKIP_DONOR_ONLY = (
     "0002-Allow-app-downgrade.patch",
     "0003-Allow-app-target-SDK-bypass.patch",
     "0004-Allow-disable-screen-capture-detection.patch",
+    "0005-Allow-disable-ASKS.patch",
 )
 for name in SKIP_DONOR_ONLY:
     for fp in Path("unica").rglob(name):
@@ -162,3 +163,29 @@ if mods_dir.exists():
         if item.name not in KEEP_MODS:
             shutil.rmtree(item) if item.is_dir() else item.unlink()
      
+settings_sh = Path("unica/mods/settings/customize.sh")
+if settings_sh.exists():
+    asks_hook = r'''
+python3 - << 'EOF'
+import re
+from pathlib import Path
+for f in Path(".").rglob("ASKSManagerService.smali"):
+    t = f.read_text()
+    t2 = re.sub(
+        r'(const-string(?:/jumbo)?\s+(v\d+),\s*"ro\.build\.official\.release"\s*\n\s*const-string(?:/jumbo)?\s+(v\d+),\s*)"false"(\s*\n\s*invoke-static\s*\{\2,\s*\3\},\s*Landroid/os/SystemProperties;->get\(Ljava/lang/String;Ljava/lang/String;\)Ljava/lang/String;\s*\n\s*move-result-object\s+\2\s*\n\s*)const-string(?:/jumbo)?\s+\3,\s*"true"\s*\n\s*',
+        lambda m: m.group(1).replace("ro.build.official.release", "persist.sys.unica.asks") + '"true"' + m.group(3),
+        t,
+    )
+    t2 = re.sub(
+        r'const-string(?:/jumbo)?\s+(v\d+),\s*"ro\.build\.official\.release"\s*\n\s*invoke-static\s*\{\1\},\s*Landroid/os/SystemProperties;->get\(Ljava/lang/String;\)Ljava/lang/String;\s*\n\s*move-result-object\s+\1\s*\n\s*const-string(?:/jumbo)?\s+(v\d+),\s*"true"',
+        r'const-string/jumbo \1, "persist.sys.unica.asks"\n    const-string/jumbo \2, "true"\n    invoke-static {\1, \2}, Landroid/os/SystemProperties;->get(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;\n    move-result-object \1',
+        t2,
+    )
+    if t2 != t:
+        f.write_text(t2)
+        print(f"ASKS patched: {f} ({t.count('ro.build.official.release')} -> {t2.count('ro.build.official.release')})")
+EOF
+'''
+    cur = settings_sh.read_text()
+    if "persist.sys.unica.asks" not in cur:
+        settings_sh.write_text(cur + "\n" + asks_hook)
