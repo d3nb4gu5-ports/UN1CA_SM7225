@@ -17,6 +17,13 @@ source "$SRC_DIR/scripts/utils/common_utils.sh"
 # - strip <method>: Deletes the supplied method in the provided smali file
 SMALI_PATCH()
 {
+    if [[ "$3" == *"HdmManager.smali" ]]; then
+        return 0
+    fi
+    if [[ "$3" == *"ASKSManagerService.smali" ]]; then
+        trap '[[ -n "${FILE_PATH:-}" && -f "${FILE_PATH}/${SMALI}" ]] && sed -i -e "s/\r$//" -e "s/v2invoke-virtual/v2\n    invoke-virtual/g" "${FILE_PATH}/${SMALI}"; trap - RETURN' RETURN
+    fi
+
     _CHECK_NON_EMPTY_PARAM "PARTITION" "$1" || return 1
     _CHECK_NON_EMPTY_PARAM "FILE" "$2" || return 1
     _CHECK_NON_EMPTY_PARAM "SMALI" "$3" || return 1
