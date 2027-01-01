@@ -188,3 +188,15 @@ EOF
     cur = settings_sh.read_text()
     if "persist.sys.unica.asks" not in cur:
         settings_sh.write_text(cur + "\n" + asks_hook)
+
+for ksh in Path("target/a52xq").rglob("customize.sh"):
+    kt = ksh.read_text()
+    kt_new = re.sub(
+        r'\bcurl\b(?![^\n]*Authorization)',
+        'curl ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"}',
+        kt,
+    )
+    if kt_new != kt:
+        ksh.write_text(kt_new)
+        print(f"::warning::Token GitHub ditambahkan ke {ksh}")
+
