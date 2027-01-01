@@ -167,11 +167,10 @@ for f in Path(".").rglob("ASKSManagerService.smali"):
         t,
     )
     t2 = re.sub(
-        r'const-string(?:/jumbo)?\s+(v\d+),\s*"ro\.build\.official\.release"\s*\n\s*invoke-static\s*\{\1\},\s*Landroid/os/SystemProperties;->get\(Ljava/lang/String;\)Ljava/lang/String;\s*\n\s*move-result-object\s+\1\s*\n\s*const-string(?:/jumbo)?\s+(v\d+),\s*"true"',
-        r'const-string/jumbo \1, "persist.sys.unica.asks"\n    const-string/jumbo \2, "true"\n    invoke-static {\1, \2}, Landroid/os/SystemProperties;->get(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;\n    move-result-object \1',
+        r'([ \t]*)const-string(?:/jumbo)?\s+(v\d+),\s*"ro\.build\.official\.release"[^\n]*',
+        r'\1const-string/jumbo \2, "persist.sys.unica.asks"',
         t2,
     )
-    t2 = t2.replace("v2invoke-virtual", "v2\n    invoke-virtual")
     if t2 != t:
         f.write_text(t2)
         print(f"ASKS patched: {f} ({t.count('ro.build.official.release')} -> {t2.count('ro.build.official.release')})")
