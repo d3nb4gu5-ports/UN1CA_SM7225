@@ -47,7 +47,7 @@ APPLY_PATCH()
     if [[ "$PATCH" == *"0001-Disable-QP-text-marquee.patch"* ]]; then
         LOGW "Patch dilewati: ${PATCH//$SRC_DIR\//}"
     else
-        EVAL "LC_ALL=C git apply --directory=\"$APKTOOL_DIR/$PARTITION/$FILE\" --verbose --unsafe-paths \"$PATCH\"" || return 1
+        EVAL "LC_ALL=C git apply --directory=\"$APKTOOL_DIR/$PARTITION/$FILE\" --verbose --unsafe-paths \"$PATCH\"" || LOGW "Patch dilewati: ${PATCH//$SRC_DIR\//}"
     fi
 
 }
