@@ -122,7 +122,10 @@ SKIP_DONOR_ONLY = (
     "0003-Enable-quick-switch-to-Secure-Folder-feature.patch",
     "0001-Allow-all-apps-in-Dual-Messenger.patch",
     "0001-Allow-more-than-five-apps.patch",
-    "mods/settings/smali/system/framework/services.jar",
+    "0001-Allow-disabling-secure-windows.patch",
+    "0002-Allow-app-downgrade.patch",
+    "0003-Allow-app-target-SDK-bypass.patch",
+    "0004-Allow-disable-screen-capture-detection.patch",
 )
 for name in SKIP_DONOR_ONLY:
     for fp in Path("unica").rglob(name):
