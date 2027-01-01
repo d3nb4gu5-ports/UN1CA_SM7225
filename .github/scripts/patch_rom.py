@@ -162,7 +162,8 @@ if mods_dir.exists():
     for item in mods_dir.iterdir():
         if item.name not in KEEP_MODS:
             shutil.rmtree(item) if item.is_dir() else item.unlink()
-     
+for p in Path("unica/mods/settings/smali/system").rglob("*.patch"):
+    p.unlink()     
 settings_sh = Path("unica/mods/settings/customize.sh")
 if settings_sh.exists():
     asks_hook = r'''
