@@ -144,15 +144,6 @@ if csc_sh.exists():
     if len(lines) >= 10 and "TopLevelRemoteSupportPreferenceController" in lines[9]:
         lines[9] = f"# {lines[9]}"
         csc_sh.write_text("".join(lines))
-for sh in Path("scripts").rglob("*.sh"):
-    st = sh.read_text()
-    st_new = re.sub(
-        r'(git apply\b[^\n]*?)\s*\|\|\s*return\s+1',
-        r'\1 || true',
-        st,
-    )
-    if st_new != st:
-        sh.write_text(st_new)
 KEEP_MODS = {"csc", "deknox", "knoxpatch", "settings", "setupwizard", "tweaks", "wallpaper"}
 mods_dir = Path("unica/mods")
 if mods_dir.exists():
