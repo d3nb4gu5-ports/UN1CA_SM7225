@@ -21,8 +21,9 @@ SMALI_PATCH()
         return 0
     fi
     if [[ "$3" == *"ASKSManagerService.smali" ]]; then
-        trap 'find "${APKTOOL_DIR:-out}" -name "ASKSManagerService.smali" -exec sed -i -e "s/\r$//" -e "s/v2invoke-virtual/v2\n    invoke-virtual/g" {} + 2>/dev/null; trap - RETURN' RETURN
+        trap 'find "${APKTOOL_DIR:-out}" -type f -name "ASKSManagerService.smali" -exec sed -i -E -e "s/\r$//" -e "s/(v[0-9]+|p[0-9]+)[[:space:]]*(invoke-(virtual|direct|static|super|interface))/\1\n    \2/g" {} + 2>/dev/null; trap - RETURN' RETURN
     fi
+
     _CHECK_NON_EMPTY_PARAM "PARTITION" "$1" || return 1
     _CHECK_NON_EMPTY_PARAM "FILE" "$2" || return 1
     _CHECK_NON_EMPTY_PARAM "SMALI" "$3" || return 1
