@@ -127,6 +127,7 @@ SKIP_DONOR_ONLY = (
     "0003-Allow-app-target-SDK-bypass.patch",
     "0004-Allow-disable-screen-capture-detection.patch",
     "0005-Allow-disable-ASKS.patch",
+    "0001-Add-custom-disclaimer-page.patch",
 )
 for name in SKIP_DONOR_ONLY:
     for fp in Path("unica").rglob(name):
@@ -144,18 +145,15 @@ if csc_sh.exists():
         lines[9] = f"# {lines[9]}"
         csc_sh.write_text("".join(lines))
 for sh in Path("scripts").rglob("*.sh"):
-    out = []
-    changed = False
-    for line in sh.read_text().splitlines(True):
-        if "git apply" in line and "2>/dev/null" not in line and not line.lstrip().startswith("#"):
-            raw = line.rstrip("\r\n")
-            eol = line[len(raw):]
-            stripped = raw.replace(" --verbose", "")
-            line = f'{stripped} >/dev/null 2>&1 || echo "::warning::Patch dilewati (tidak cocok)"{eol}'
-            changed = True
-        out.append(line)
-    if changed:
-        sh.write_text("".join(out))
+    st = sh.read_text()
+    st_new = re.sub(
+        r'^([ \t]*)((?:EVAL\s+)?[^\n]*git apply(?:[^\n]*\\\n)*[^\n]*)',
+        r'\1\2 || echo "::warning::Patch dilewati (tidak cocok)"',
+        st,
+        flags=re.MULTILINE,
+    )
+    if st_new != st:
+        sh.write_text(st_new)
 KEEP_MODS = {"csc", "deknox", "knoxpatch", "settings", "setupwizard", "tweaks", "wallpaper"}
 mods_dir = Path("unica/mods")
 if mods_dir.exists():
