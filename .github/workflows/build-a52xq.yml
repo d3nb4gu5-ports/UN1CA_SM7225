@@ -214,7 +214,16 @@ jobs:
           echo "=== Cek file kebijakan SSRM & DVFS ==="
           find "$FW_DIR" -type f \( -name "siop_*" -o -name "dvfs_policy_*" \) 2>/dev/null || true
           export PATH="$TOOLS_DIR/bin:$PATH"
-          ./scripts/make_rom.sh
+          set +e
+          ./scripts/make_rom.sh 2>&1 | tee /tmp/build.log | grep --line-buffered -vE 'Patching "res/values-|Adding "res/drawable-|I: |^  '
+          RC=${PIPESTATUS[0]}
+          set -e
+          if [ "$RC" -ne 0 ]; then
+            echo "=== 40 baris terakhir log asli ==="
+            tail -n 40 /tmp/build.log
+            exit "$RC"
+          fi
+          
           ls -lh "$OUT_DIR" out/ 2>/dev/null || true
           
       - name: Verifikasi kernel Daydream di dalam ZIP ROM
