@@ -147,10 +147,9 @@ if csc_sh.exists():
 for sh in Path("scripts").rglob("*.sh"):
     st = sh.read_text()
     st_new = re.sub(
-        r'^([ \t]*)((?:EVAL\s+)?[^\n]*git apply(?:[^\n]*\\\n)*[^\n]*)',
-        r'\1\2 || echo "::warning::Patch dilewati (tidak cocok)"',
+        r'(git apply\b[^"\'\n;&|]*)',
+        r'\1 || echo "::warning::Patch dilewati (tidak cocok)"',
         st,
-        flags=re.MULTILINE,
     )
     if st_new != st:
         sh.write_text(st_new)
