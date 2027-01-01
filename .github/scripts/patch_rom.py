@@ -148,7 +148,7 @@ for sh in Path("scripts").rglob("*.sh"):
     st = sh.read_text()
     st_new = re.sub(
         r'(git apply\b[^\n]*?)\s*\|\|\s*return\s+1',
-        r'\1 || echo \'::warning::Patch dilewati (tidak cocok)\'',
+        r'\1 || true',
         st,
     )
     if st_new != st:
