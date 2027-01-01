@@ -184,11 +184,16 @@ EOF
 for ksh in Path("target/a52xq").rglob("customize.sh"):
     kt = ksh.read_text()
     kt_new = re.sub(
-        r'\bcurl\b(?![^\n]*Authorization)',
-        'curl ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"}',
+        r'-H\s+["\']Authorization:\s*Bearer\s+\$\{?GITHUB_TOKEN\}?["\']',
+        '${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"}',
         kt,
     )
+    kt_new = re.sub(
+        r'\bcurl\b(?![^\n]*--retry-all-errors)',
+        'curl --retry 3 --retry-delay 2 --retry-all-errors -H "User-Agent: UN1CA-Builder" -H "Accept: application/vnd.github+json" ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"}',
+        kt_new,
+    )
     if kt_new != kt:
-        ksh.write_text(kt_new)
-        print(f"::warning::Token GitHub ditambahkan ke {ksh}")
-
+        ksh.write_text(kt_new)   
+        print(f"::warning::Curl GitHub diperkuat di {ksh}")
+        
